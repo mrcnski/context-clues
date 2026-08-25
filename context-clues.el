@@ -101,7 +101,7 @@ the most distinctive part."
 
 (defun context-clues--file-name ()
   "The base file name, or nil for a non-file buffer."
-  (when-let ((file-name (buffer-file-name)))
+  (when-let* ((file-name (buffer-file-name)))
     (file-name-nondirectory file-name)))
 
 (defun context-clues--full-path ()
@@ -110,7 +110,7 @@ the most distinctive part."
 
 (defun context-clues--directory ()
   "The file's directory, or `default-directory' for a non-file buffer."
-  (if-let ((file-name (buffer-file-name)))
+  (if-let* ((file-name (buffer-file-name)))
       (file-name-directory file-name)
     default-directory))
 
@@ -120,7 +120,7 @@ Both FILE-NAME and the project root are resolved with `file-truename'
 first, so a symlinked tree (e.g. a dotfiles repo linked into the home
 directory) does not produce a path full of leading \"../\".  Outside a
 project, the path is relative to `default-directory' instead."
-  (let ((project-root (or (when-let ((project (project-current)))
+  (let ((project-root (or (when-let* ((project (project-current)))
                             (project-root project))
                           default-directory)))
     (file-relative-name (file-truename file-name)
@@ -128,17 +128,17 @@ project, the path is relative to `default-directory' instead."
 
 (defun context-clues--relative-path-value ()
   "The project-relative file path, or nil for a non-file buffer."
-  (when-let ((file-name (buffer-file-name)))
+  (when-let* ((file-name (buffer-file-name)))
     (context-clues--relative-path file-name)))
 
 (defun context-clues--file-with-line ()
   "The base file name with line number (file.el:123), or nil."
-  (when-let ((base-name (context-clues--file-name)))
+  (when-let* ((base-name (context-clues--file-name)))
     (format "%s:%d" base-name (line-number-at-pos))))
 
 (defun context-clues--relative-path-with-line ()
   "The project-relative path with line number (path/file.el:123), or nil."
-  (when-let ((relative-path (context-clues--relative-path-value)))
+  (when-let* ((relative-path (context-clues--relative-path-value)))
     (format "%s:%d" relative-path (line-number-at-pos))))
 
 (defun context-clues--project-name ()
@@ -176,7 +176,7 @@ project, the path is relative to `default-directory' instead."
   "Join imenu PARTS with the breadcrumb separator, or nil for no parts.
 Nested imenu indexes (e.g. `markdown-mode') use a \".\" leaf entry for a
 section's own heading; it adds nothing to the path and is dropped."
-  (when-let ((parts (seq-remove (apply-partially #'equal ".") parts)))
+  (when-let* ((parts (seq-remove (apply-partially #'equal ".") parts)))
     (string-join parts context-clues-breadcrumb-separator)))
 
 (defun context-clues--function-path ()
@@ -206,12 +206,12 @@ The components are joined with `context-clues-breadcrumb-separator'.  In
 Org buffers the context is the complete outline path down to the current
 heading; elsewhere it is the path of nested defuns at point, when there
 is one.  Nil for a non-file buffer."
-  (when-let ((relative-path (context-clues--relative-path-value)))
+  (when-let* ((relative-path (context-clues--relative-path-value)))
     (let ((context-path
            (if (derived-mode-p 'org-mode)
                ;; Errors before the first headline.
                (ignore-errors (org-get-outline-path t))
-             (when-let ((function-path (context-clues--function-path)))
+             (when-let* ((function-path (context-clues--function-path)))
                (list function-path)))))
       (string-join (cons relative-path context-path)
                    context-clues-breadcrumb-separator))))
@@ -221,14 +221,14 @@ is one.  Nil for a non-file buffer."
 (defun context-clues-copy-file-name ()
   "Copy the base file name of the current buffer."
   (interactive)
-  (if-let ((base-name (context-clues--file-name)))
+  (if-let* ((base-name (context-clues--file-name)))
       (context-clues--copy-to-kill-ring base-name "file name")
     (user-error "Buffer is not visiting a file")))
 
 (defun context-clues-copy-full-path ()
   "Copy the absolute file path of the current buffer."
   (interactive)
-  (if-let ((file-name (context-clues--full-path)))
+  (if-let* ((file-name (context-clues--full-path)))
       (context-clues--copy-to-kill-ring file-name "full path")
     (user-error "Buffer is not visiting a file")))
 
@@ -242,28 +242,28 @@ For non-file-visiting buffers, copies the default directory."
 (defun context-clues-copy-relative-path ()
   "Copy the relative file path from project root."
   (interactive)
-  (if-let ((relative-path (context-clues--relative-path-value)))
+  (if-let* ((relative-path (context-clues--relative-path-value)))
       (context-clues--copy-to-kill-ring relative-path "relative path")
     (user-error "Buffer is not visiting a file")))
 
 (defun context-clues-copy-file-with-line ()
   "Copy the file name with line number (e.g., file.el:123)."
   (interactive)
-  (if-let ((file-with-line (context-clues--file-with-line)))
+  (if-let* ((file-with-line (context-clues--file-with-line)))
       (context-clues--copy-to-kill-ring file-with-line "file with line")
     (user-error "Buffer is not visiting a file")))
 
 (defun context-clues-copy-relative-path-with-line ()
   "Copy the relative path with line number (e.g., path/file.el:123)."
   (interactive)
-  (if-let ((path-with-line (context-clues--relative-path-with-line)))
+  (if-let* ((path-with-line (context-clues--relative-path-with-line)))
       (context-clues--copy-to-kill-ring path-with-line "relative path with line")
     (user-error "Buffer is not visiting a file")))
 
 (defun context-clues-copy-project-name ()
   "Copy the current project name."
   (interactive)
-  (if-let ((project-name (context-clues--project-name)))
+  (if-let* ((project-name (context-clues--project-name)))
       (context-clues--copy-to-kill-ring project-name "project name")
     (user-error "Not in a project")))
 
@@ -277,7 +277,7 @@ For non-file-visiting buffers, copies the default directory."
   (interactive)
   (unless (context-clues--in-git-repo-p)
     (user-error "Buffer is not in a git repository"))
-  (if-let ((branch (context-clues--git-branch)))
+  (if-let* ((branch (context-clues--git-branch)))
       (context-clues--copy-to-kill-ring branch "git branch")
     (user-error "Could not determine git branch")))
 
@@ -289,14 +289,14 @@ For non-file-visiting buffers, copies the default directory."
 (defun context-clues-copy-function-name ()
   "Copy the current function name."
   (interactive)
-  (if-let ((func-name (context-clues--function-name)))
+  (if-let* ((func-name (context-clues--function-name)))
       (context-clues--copy-to-kill-ring func-name "function name")
     (user-error "Could not determine current function")))
 
 (defun context-clues-copy-breadcrumb ()
   "Copy the full breadcrumb: relative path, then the context path at point."
   (interactive)
-  (if-let ((breadcrumb (context-clues--breadcrumb)))
+  (if-let* ((breadcrumb (context-clues--breadcrumb)))
       (context-clues--copy-to-kill-ring breadcrumb "breadcrumb")
     (user-error "Buffer is not visiting a file")))
 
@@ -322,7 +322,7 @@ with a leading ellipsis."
 Labels are padded to `context-clues--label-width' so the previews line
 up as a column.  With a nil VALUE (an inapplicable clue), the bare LABEL
 is returned."
-  (if-let ((preview (context-clues--preview value)))
+  (if-let* ((preview (context-clues--preview value)))
       (format (format "%%-%ds%%s" context-clues--label-width) label preview)
     label))
 
@@ -377,7 +377,7 @@ is returned."
 
 ;;; Transient Menu
 
-;;;###autoload
+;;;###autoload(autoload 'context-clues "context-clues" nil t)
 (transient-define-prefix context-clues ()
   "Copy file, buffer, and context information."
   ;; Each clue is grayed out exactly when its value function returns nil
